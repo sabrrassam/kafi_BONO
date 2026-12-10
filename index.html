@@ -1896,7 +1896,7 @@
           { id: "sw1", name: "تورتة صغيرة", imageName: "حلا تورتة صغيرة", price: 20, emoji: "🎂", desc: "كيك شوكولاتة غني مغطى بصوص الشوكولاتة الفاخر" },
           { id: "sw8", name: "فرنش توست",imageName: "حلا فرنش توست", price: 16, emoji: "🍞", desc: "توست محمّص بالزبدة مع الفواكه والصوص" },
           { id: "sw7", name: "سينابون",imageName: "حلا سينابون", price: 13, emoji: "🥐", desc: "لفائف القرفة الطازجة بصوص الجبن الأبيض" },
-          { id: "sw6", name: "سويسرول",imageName: " حلا سويسرول ", price: 15, emoji: "🍥", desc: "رول كيك الشوكولاتة محشو بالكريمة المخفوقة" },
+          { id: "sw6", name: "سويسرول",imageName: " حلا سويسرول  ", price: 15, emoji: "🍥", desc: "رول كيك الشوكولاتة محشو بالكريمة المخفوقة" },
           { id: "sw5", name: "سان سيباستيان", imageName: "حلا سان سبيستيان", price: 17, emoji: "🧀", desc: "تشيز كيك إسباني محمّر بقوام كريمي ناعم" },
           { id: "sw12", name: "كوكيز", imageName: "حلا كوكيز", price: 9, emoji: "🍪", desc: "كوكيز طري بقطع الشوكولاتة الذائبة" },
           { id: "sw11", name: "كرواسون سادة", imageName: "حلا كرواسون سادة", price: 7, emoji: "🥐", desc: "كرواسون فرنسي هش ومخبوز بالزبدة" },
@@ -2207,12 +2207,11 @@
     let currentCategoryId = null;
     let scrollSpyHandler = null;
 
-    // حالة السلة (محفوظة في الذاكرة المحلية لتبقى عند تحديث الصفحة)
-    let cart = JSON.parse(localStorage.getItem("bono_cart") || "{}");
+    // لا تُحفظ السلة بعد مغادرة أو إعادة فتح الموقع
+    localStorage.removeItem("bono_cart");
+    let cart = {};
     let orderFormState = {
-      type: "car",
-      vehicleType: "",
-      vehicleDescription: "",
+      type: "delivery",
       tableNumber: "",
       customerName: "",
       deliveryAddress: "",
@@ -2648,9 +2647,8 @@
           <div class="form-group">
             <label for="orderType">طريقة الاستلام</label>
             <select id="orderType" onchange="changeOrderType(this.value)" required>
-              <option value="car">استلام من السيارة</option>
-              <option value="table">داخل الكوفي (طاولة)</option>
               <option value="delivery">توصيل</option>
+              <option value="table">داخل المطعم (رقم الطاولة)</option>
             </select>
           </div>
           <div id="orderDetailsFields"></div>
@@ -2677,20 +2675,7 @@
       if (!fields) return;
 
       let details = "";
-      if (orderFormState.type === "car") {
-        details = `
-          <div class="meta-row">
-            <div class="form-group">
-              <label for="vehicleType">نوع السيارة *</label>
-              <input id="vehicleType" type="text" placeholder="مثال: كامري" required oninput="saveOrderField('vehicleType', this.value)" />
-            </div>
-            <div class="form-group">
-              <label for="vehicleDescription">وصف السيارة *</label>
-              <input id="vehicleDescription" type="text" placeholder="اللون أو الموديل" required oninput="saveOrderField('vehicleDescription', this.value)" />
-            </div>
-          </div>
-        `;
-      } else if (orderFormState.type === "table") {
+      if (orderFormState.type === "table") {
         details = `
           <div class="form-group">
             <label for="tableNumber">رقم الطاولة *</label>
@@ -2719,7 +2704,7 @@
         </div>
       `;
 
-      ["vehicleType", "vehicleDescription", "tableNumber", "customerName", "deliveryAddress", "orderNotes"].forEach(id => {
+      ["tableNumber", "customerName", "deliveryAddress", "orderNotes"].forEach(id => {
         const input = document.getElementById(id);
         const stateField = id === "orderNotes" ? "notes" : id;
         if (input) input.value = orderFormState[stateField] || "";
@@ -2740,9 +2725,7 @@
     function clearCart() {
       cart = {};
       orderFormState = {
-        type: "car",
-        vehicleType: "",
-        vehicleDescription: "",
+        type: "delivery",
         tableNumber: "",
         customerName: "",
         deliveryAddress: "",
@@ -2772,13 +2755,10 @@
       let lines = [
         "🌿 *طلب جديد من منيو BONO COFFEE* 🌿",
         "━━━━━━━━━━━━━━",
-        `*نوع الطلب:* ${orderType === "car" ? "استلام من السيارة" : orderType === "table" ? "داخل الكوفي (طاولة)" : "توصيل"}`
+        `*نوع الطلب:* ${orderType === "table" ? "داخل المطعم (رقم الطاولة)" : "توصيل"}`
       ];
 
-      if (orderType === "car") {
-        lines.push(`*نوع السيارة:* ${orderFormState.vehicleType.trim()}`);
-        lines.push(`*وصف السيارة:* ${orderFormState.vehicleDescription.trim()}`);
-      } else if (orderType === "table") {
+      if (orderType === "table") {
         lines.push(`*رقم الطاولة:* ${orderFormState.tableNumber.trim()}`);
       } else {
         lines.push(`*الاسم:* ${orderFormState.customerName.trim()}`);
@@ -2802,6 +2782,7 @@
       const message = encodeURIComponent(lines.join("\n"));
       const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${message}`;
       window.open(waUrl, "_blank");
+      clearCart();
     }
 
     // إشعار Toast سريع
